@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tirebreaker — AI Decision Assistant</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0eeea;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --text: #1a1a1a;
+    --text2: #5f5e5a;
+    --text3: #999891;
+    --purple-dark: #26215C;
+    --purple-mid: #534AB7;
+    --purple-accent: #7F77DD;
+    --purple-light: #EEEDFE;
+    --purple-pale: #AFA9EC;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1918;
+      --surface: #242320;
+      --surface2: #2e2d2a;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.2);
+      --text: #f0eeea;
+      --text2: #a8a69f;
+      --text3: #6b6a64;
+      --purple-dark: #CECBF6;
+      --purple-light: #2a2660;
+      --purple-pale: #3C3489;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 1.5rem 1.75rem;
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+  }
+
+  .logo {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: var(--purple-mid);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo i { font-size: 22px; color: #fff; }
+
+  .header-text h1 { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .header-text p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+  .header-badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--purple-light);
+    color: var(--purple-mid);
+    border: 0.5px solid var(--purple-pale);
+    white-space: nowrap;
+  }
+
+  /* ── Input panel ── */
+  .input-panel {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    padding: 1.5rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .input-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 88px;
+    font-size: 15px;
+    font-family: inherit;
+    line-height: 1.6;
+    resize: vertical;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    padding: 12px 14px;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { outline: none; border-color: var(--purple-accent); }
+  textarea::placeholder { color: var(--text3); }
+
+  .mode-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 15px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text2);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover { border-color: var(--purple-accent); color: var(--purple-mid); }
+  .mode-btn.active {
+    background: var(--purple-light);
+    border-color: var(--purple-accent);
+    color: var(--purple-mid);
+  }
+
+  .send-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .send-hint { font-size: 12px; color: var(--text3); }
+
+  .send-btn {
+    padding: 9px 22px;
+    background: var(--purple-mid);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .send-btn:hover { background: var(--purple-dark); }
+  .send-btn:active { transform: scale(0.98); }
+  .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ── Results area ── */
+  .results { display: flex; flex-direction: column; gap: 14px; }
+
+  .empty-state {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    padding: 3rem 2rem;
+    text-align: center;
+    color: var(--text3);
+  }
+  .empty-state i { font-size: 40px; color: var(--purple-pale); display: block; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; line-height: 1.6; }
+  .empty-state .tips { margin-top: 1.25rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .tip-pill {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    color: var(--text2);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tip-pill:hover { border-color: var(--purple-accent); color: var(--purple-mid); background: var(--purple-light); }
+
+  /* ── Message bubbles ── */
+  .bubble {
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    overflow: hidden;
+  }
+
+  .bubble-user {
+    background: var(--surface2);
+    border-color: var(--border);
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text);
+  }
+  .bubble-user .bubble-label {
+    font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--text3); margin-bottom: 5px; display: flex; align-items: center; gap: 5px;
+  }
+
+  .bubble-ai {
+    background: var(--surface);
+  }
+
+  .bubble-ai-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 18px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--purple-light);
+  }
+  .bubble-ai-header i { font-size: 16px; color: var(--purple-mid); }
+  .bubble-ai-header span { font-size: 12px; font-weight: 500; color: var(--purple-mid); text-transform: uppercase; letter-spacing: 0.07em; }
+
+  .bubble-ai-body {
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+  }
+
+  .bubble-ai-body.loading { color: var(--text3); font-style: italic; }
+
+  /* ── SWOT grid ── */
+  .swot-summary {
+    padding: 14px 18px 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text2);
+    border-bottom: 0.5px solid var(--border);
+    padding-bottom: 14px;
+  }
+
+  .swot-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .swot-cell {
+    padding: 16px 18px;
+    border-right: 0.5px solid var(--border);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .swot-cell:nth-child(2), .swot-cell:nth-child(4) { border-right: none; }
+  .swot-cell:nth-child(3), .swot-cell:nth-child(4) { border-bottom: none; }
+
+  .swot-cell h4 {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .swot-cell ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .swot-cell ul li { font-size: 13px; line-height: 1.55; padding-left: 14px; position: relative; }
+  .swot-cell ul li::before { content: '→'; position: absolute; left: 0; font-size: 11px; }
+
+  .swot-s h4 { color: #3B6D11; } .swot-s li { color: #27500A; } .swot-s li::before { color: #639922; }
+  .swot-w h4 { color: #993C1D; } .swot-w li { color: #712B13; } .swot-w li::before { color: #D85A30; }
+  .swot-o h4 { color: #185FA5; } .swot-o li { color: #0C447C; } .swot-o li::before { color: #378ADD; }
+  .swot-t h4 { color: #854F0B; } .swot-t li { color: #633806; } .swot-t li::before { color: #BA7517; }
+
+  @media (prefers-color-scheme: dark) {
+    .swot-s h4 { color: #C0DD97; } .swot-s li { color: #97C459; }
+    .swot-w h4 { color: #F5C4B3; } .swot-w li { color: #F0997B; }
+    .swot-o h4 { color: #B5D4F4; } .swot-o li { color: #85B7EB; }
+    .swot-t h4 { color: #FAC775; } .swot-t li { color: #EF9F27; }
+  }
+
+  /* ── Footer ── */
+  .footer { text-align: center; font-size: 12px; color: var(--text3); padding-top: 0.5rem; }
+
+  @media (max-width: 520px) {
+    .swot-grid { grid-template-columns: 1fr; }
+    .swot-cell { border-right: none !important; border-bottom: 0.5px solid var(--border) !important; }
+    .swot-cell:last-child { border-bottom: none !important; }
+    .header-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo"><i class="ti ti-brain"></i></div>
+    <div class="header-text">
+      <h1>Tirebreaker</h1>
+      <p>AI-powered decision &amp; analysis assistant</p>
+    </div>
+    <div class="header-badge"><i class="ti ti-sparkles" style="font-size:11px;vertical-align:-1px;margin-right:3px;"></i> Powered by Claude</div>
+  </header>
+
+  <!-- Input panel -->
+  <section class="input-panel">
+    <p class="input-label">What are you analyzing?</p>
+
+    <textarea id="tb-input" placeholder="Describe your topic, decision, or problem. e.g. 'Should I launch my startup now or wait 6 months?'"></textarea>
+
+    <div>
+      <p class="input-label" style="margin-bottom: 8px;">Choose analysis type</p>
+      <div class="mode-row" id="tb-modes">
+        <button class="mode-btn active" data-mode="analyze">
+          <i class="ti ti-telescope"></i> Analyze
+        </button>
+        <button class="mode-btn" data-mode="decide">
+          <i class="ti ti-scale"></i> Help me decide
+        </button>
+        <button class="mode-btn" data-mode="swot">
+          <i class="ti ti-layout-grid"></i> SWOT analysis
+        </button>
+        <button class="mode-btn" data-mode="pros_cons">
+          <i class="ti ti-list-check"></i> Pros &amp; cons
+        </button>
+      </div>
+    </div>
+
+    <div class="send-row">
+      <span class="send-hint">Press Enter to submit</span>
+      <button class="send-btn" id="tb-send" onclick="runAnalysis()">
+        <i class="ti ti-sparkles"></i> Run analysis
+      </button>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <div class="results" id="tb-results">
+    <div class="empty-state" id="tb-empty">
+      <i class="ti ti-timeline-event-text"></i>
+      <p>Enter a topic above and pick an analysis type to get started.<br>Tirebreaker will help you think it through clearly.</p>
+      <div class="tips">
+        <span class="tip-pill" onclick="fillTip(this)">Should I change careers?</span>
+        <span class="tip-pill" onclick="fillTip(this)">Launching a new product</span>
+        <span class="tip-pill" onclick="fillTip(this)">Remote work vs office</span>
+        <span class="tip-pill" onclick="fillTip(this)">My startup idea</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">Tirebreaker &nbsp;·&nbsp; Built with Claude AI &nbsp;·&nbsp; Your personal decision engine</footer>
+
+</div>
+
+<script>
+  // ── Cloudflare Worker proxy URL ──
+  const PROXY_URL = 'https://tirebreaker.seharu30.workers.dev';
+
+  let currentMode = 'analyze';
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentMode = btn.dataset.mode;
+    });
+  });
+
+  document.getElementById('tb-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runAnalysis(); }
+  });
+
+  function fillTip(el) {
+    document.getElementById('tb-input').value = el.textContent;
+    document.getElementById('tb-input').focus();
+  }
+
+  function modeLabel(m) {
+    return { analyze: 'Analysis', decide: 'Decision support', swot: 'SWOT analysis', pros_cons: 'Pros & cons' }[m] || m;
+  }
+  function modeIcon(m) {
+    return { analyze: 'ti-telescope', decide: 'ti-scale', swot: 'ti-layout-grid', pros_cons: 'ti-list-check' }[m] || 'ti-sparkles';
+  }
+
+  function buildPrompt(topic, mode) {
+    if (mode === 'swot') {
+      return `You are Tirebreaker, a sharp AI decision and analysis assistant.
+
+Topic: "${topic}"
+
+Respond ONLY with a JSON object — no markdown, no extra text:
+{
+  "summary": "One sentence that frames this topic and why it matters",
+  "strengths": ["specific point 1", "specific point 2", "specific point 3", "specific point 4"],
+  "weaknesses": ["specific point 1", "specific point 2", "specific point 3"],
+  "opportunities": ["specific point 1", "specific point 2", "specific point 3"],
+  "threats": ["specific point 1", "specific point 2", "specific point 3"]
+}`;
+    }
+    const tasks = {
+      analyze: 'Analyze this topic thoroughly. Identify key themes, underlying dynamics, implications, and what makes it significant. Be insightful and concise. 3–4 focused paragraphs.',
+      decide: 'Help the user make a decision. Break down the core tension, identify the 2–3 real options with trade-offs, and give a clear recommended direction with reasoning. Be direct.',
+      pros_cons: 'List the main pros and cons clearly and specifically. Format your response as:\n\nPROS:\n• point\n• point\n• point\n\nCONS:\n• point\n• point\n• point\n\nEnd with a one-sentence bottom line.'
+    };
+    return `You are Tirebreaker, a sharp AI decision and analysis assistant. Be direct, insightful, and practical — no fluff.
+
+Topic: "${topic}"
+
+Task: ${tasks[mode]}`;
+  }
+
+  async function runAnalysis() {
+    const input = document.getElementById('tb-input').value.trim();
+    if (!input) return;
+
+    const sendBtn = document.getElementById('tb-send');
+    sendBtn.disabled = true;
+
+    const empty = document.getElementById('tb-empty');
+    if (empty) empty.remove();
+
+    const resultsEl = document.getElementById('tb-results');
+
+    const userBubble = document.createElement('div');
+    userBubble.className = 'bubble bubble-user';
+    userBubble.innerHTML = `<div class="bubble-label"><i class="ti ti-user" style="font-size:12px;"></i> Your topic</div><div>${escHtml(input)}</div>`;
+    resultsEl.appendChild(userBubble);
+
+    const aiBubble = document.createElement('div');
+    aiBubble.className = 'bubble bubble-ai';
+    aiBubble.innerHTML = `
+      <div class="bubble-ai-header">
+        <i class="ti ${modeIcon(currentMode)}"></i>
+        <span>${modeLabel(currentMode)}</span>
+      </div>
+      <div class="bubble-ai-body loading" id="ai-body-latest">Analyzing…</div>`;
+    resultsEl.appendChild(aiBubble);
+    aiBubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+    document.getElementById('tb-input').value = '';
+    const isSwot = currentMode === 'swot';
+    const prompt = buildPrompt(input, currentMode);
+
+    try {
+      const res = await fetch(PROXY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Worker returned ${res.status}: ${errText}`);
+      }
+
+      const data = await res.json();
+      const text = (data.content || []).map(b => b.text || '').join('');
+      const bodyEl = document.getElementById('ai-body-latest');
+      bodyEl.removeAttribute('id');
+      bodyEl.classList.remove('loading');
+
+      if (isSwot) {
+        try {
+          const clean = text.replace(/```json|```/g, '').trim();
+          const parsed = JSON.parse(clean);
+          renderSwot(aiBubble, bodyEl, parsed);
+        } catch {
+          bodyEl.textContent = text;
+        }
+      } else {
+        bodyEl.textContent = text;
+      }
+    } catch (err) {
+      const bodyEl = document.getElementById('ai-body-latest');
+      bodyEl.removeAttribute('id');
+      bodyEl.classList.remove('loading');
+      bodyEl.textContent = `Something went wrong: ${err.message}. Check your Worker is deployed and try again.`;
+      console.error('Tirebreaker error:', err);
+    }
+
+    sendBtn.disabled = false;
+    aiBubble.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function renderSwot(bubble, bodyEl, data) {
+    bodyEl.style.display = 'none';
+    const summary = document.createElement('div');
+    summary.className = 'swot-summary';
+    summary.textContent = data.summary || '';
+
+    const grid = document.createElement('div');
+    grid.className = 'swot-grid';
+
+    const quadrants = [
+      { cls: 'swot-s', icon: 'ti-shield-check', label: 'Strengths',     key: 'strengths' },
+      { cls: 'swot-w', icon: 'ti-alert-triangle', label: 'Weaknesses',  key: 'weaknesses' },
+      { cls: 'swot-o', icon: 'ti-rocket',         label: 'Opportunities', key: 'opportunities' },
+      { cls: 'swot-t', icon: 'ti-storm',          label: 'Threats',     key: 'threats' },
+    ];
+
+    quadrants.forEach(q => {
+      const cell = document.createElement('div');
+      cell.className = `swot-cell ${q.cls}`;
+      const items = (data[q.key] || []).map(i => `<li>${escHtml(i)}</li>`).join('');
+      cell.innerHTML = `<h4><i class="ti ${q.icon}" style="font-size:14px;"></i> ${q.label}</h4><ul>${items}</ul>`;
+      grid.appendChild(cell);
+    });
+
+    bubble.appendChild(summary);
+    bubble.appendChild(grid);
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
